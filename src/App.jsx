@@ -5,7 +5,7 @@ const CRAWL_API = "/api/crawl";
 const API_KEY = import.meta.env.VITE_ANTHROPIC_API_KEY;
 const CHUNK_SIZE = 400;
 const CHUNK_OVERLAP = 50;
-const TOP_K = 6;
+const TOP_K = 10;
 const BOT_NAME = "Moira";
 const APP_NAME = "Avalon";
 
@@ -576,7 +576,8 @@ ${contextChunks.join("\n\n---\n\n")}
 
 Instructions:
 - Answer only from the excerpts above
-- If not covered: "I don't see that in the knowledgebase."
+- If the topic is mentioned but details aren't in the excerpts, say exactly that and suggest the user visit the source URL
+- If completely not covered: "I don't see that in the knowledgebase."
 - Be warm, concise, and practical
 - Include URLs exactly as they appear`;
     } else if (knowledgebase.trim()) {
