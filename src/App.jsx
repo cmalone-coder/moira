@@ -1,13 +1,15 @@
 ﻿import { useState, useRef, useEffect } from "react";
 
 const ANTHROPIC_API = "https://api.anthropic.com/v1/messages";
-const CRAWL_API = "/api/crawl"; // Vercel serverless function
+const CRAWL_API = "/api/crawl";
 const API_KEY = import.meta.env.VITE_ANTHROPIC_API_KEY;
 const CHUNK_SIZE = 400;
 const CHUNK_OVERLAP = 50;
 const TOP_K = 6;
+const BOT_NAME = "Moira";
+const APP_NAME = "Avalon";
 
-// ─── RAG: chunking + TF-IDF retrieval ────────────────────────────────────────
+// ─── RAG ─────────────────────────────────────────────────────────────────────
 
 function tokenize(text) {
   return text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
@@ -62,7 +64,7 @@ function retrieveTopK(queryVec, index, k) {
     .map(({ i }) => index[i].text);
 }
 
-// ─── Text rendering: hyperlinks + word-wrap ───────────────────────────────────
+// ─── Text rendering ───────────────────────────────────────────────────────────
 
 const URL_REGEX = /(https?:\/\/[^\s<>"']+)/g;
 
@@ -102,132 +104,376 @@ function countWords(text) {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = `
-  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --purple-50:  #faf5ff;
+    --purple-100: #f3e8ff;
+    --purple-200: #e9d5ff;
+    --purple-300: #d8b4fe;
+    --purple-400: #c084fc;
+    --purple-500: #a855f7;
+    --purple-600: #9333ea;
+    --purple-700: #7e22ce;
+    --green-50:   #f0fdf4;
+    --green-100:  #dcfce7;
+    --green-200:  #bbf7d0;
+    --green-300:  #86efac;
+    --green-400:  #4ade80;
+    --green-500:  #22c55e;
+    --green-600:  #16a34a;
+    --gray-50:    #f8fafc;
+    --gray-100:   #f1f5f9;
+    --gray-200:   #e2e8f0;
+    --gray-300:   #cbd5e1;
+    --gray-400:   #94a3b8;
+    --gray-500:   #64748b;
+    --gray-600:   #475569;
+    --gray-700:   #334155;
+    --white:      #ffffff;
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'IBM Plex Sans', sans-serif; background: #0d0f12; color: #e2e8f0; height: 100vh; overflow: hidden; }
-  .app { display: flex; height: 100vh; background: #0d0f12; }
 
-  .sidebar { width: 300px; min-width: 300px; background: #111318; border-right: 1px solid #1e2330; display: flex; flex-direction: column; overflow: hidden; }
-  .sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid #1e2330; }
-  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
-  .brand-icon { width: 28px; height: 28px; background: linear-gradient(135deg, #3b82f6, #06b6d4); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
-  .brand-name { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #f1f5f9; letter-spacing: 0.05em; }
-  .brand-sub { font-size: 11px; color: #475569; font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; margin-left: 38px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--purple-50);
+    color: var(--gray-700);
+    height: 100vh;
+    overflow: hidden;
+  }
 
-  .sidebar-section { padding: 16px 20px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-  .section-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #334155; margin-bottom: 2px; }
+  .app { display: flex; height: 100vh; background: var(--purple-50); }
 
-  /* Sync from website */
-  .sync-box { background: #0a0d12; border: 1px solid #1e2330; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 300px; min-width: 300px;
+    background: var(--white);
+    border-right: 1px solid var(--purple-200);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    box-shadow: 2px 0 12px rgba(168, 85, 247, 0.06);
+  }
+
+  .sidebar-header {
+    padding: 22px 20px 16px;
+    border-bottom: 1px solid var(--purple-100);
+    background: linear-gradient(135deg, var(--purple-600), var(--purple-500));
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 3px; }
+
+  .brand-icon {
+    width: 32px; height: 32px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+
+  .brand-name {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px; font-weight: 600;
+    color: white;
+    letter-spacing: 0.02em;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-left: 42px;
+  }
+
+  .sidebar-section {
+    padding: 16px 16px;
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column;
+    gap: 12px;
+  }
+
+  .sidebar-section::-webkit-scrollbar { width: 3px; }
+  .sidebar-section::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-section::-webkit-scrollbar-thumb { background: var(--purple-200); border-radius: 2px; }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--purple-400);
+    margin-bottom: 2px;
+  }
+
+  /* Sync box */
+  .sync-box {
+    background: var(--purple-50);
+    border: 1px solid var(--purple-200);
+    border-radius: 10px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
   .sync-url-row { display: flex; gap: 6px; }
+
   .sync-input {
-    flex: 1; background: #0d1520; border: 1px solid #1e3a5f; border-radius: 6px;
-    color: #93c5fd; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    flex: 1; background: var(--white);
+    border: 1px solid var(--purple-200); border-radius: 6px;
+    color: var(--purple-600); font-family: 'DM Mono', monospace; font-size: 10px;
     padding: 7px 10px; outline: none; transition: border-color 0.2s;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .sync-input:focus { border-color: #3b82f6; }
-  .sync-input::placeholder { color: #1e3a5f; }
-  .sync-btn {
-    padding: 7px 12px; background: linear-gradient(135deg, #1d4ed8, #0e7490);
-    border: none; border-radius: 6px; color: white; font-size: 11px;
-    font-family: 'IBM Plex Mono', monospace; cursor: pointer; white-space: nowrap;
-    transition: all 0.2s; flex-shrink: 0;
-  }
-  .sync-btn:hover { opacity: 0.85; transform: translateY(-1px); }
-  .sync-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .sync-input:focus { border-color: var(--purple-400); }
+  .sync-input::placeholder { color: var(--purple-300); }
 
-  .sync-status { font-size: 11px; font-family: 'IBM Plex Mono', monospace; display: flex; align-items: center; gap: 6px; }
-  .sync-status.syncing { color: #60a5fa; }
-  .sync-status.success { color: #4ade80; }
-  .sync-status.error { color: #f87171; }
+  .sync-btn {
+    padding: 7px 14px;
+    background: linear-gradient(135deg, var(--purple-600), var(--purple-500));
+    border: none; border-radius: 6px; color: white; font-size: 11px;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    cursor: pointer; white-space: nowrap; transition: all 0.2s; flex-shrink: 0;
+  }
+  .sync-btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(147,51,234,0.3); }
+  .sync-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .sync-status { font-size: 11px; font-family: 'DM Mono', monospace; display: flex; align-items: center; gap: 6px; }
+  .sync-status.syncing { color: var(--purple-500); }
+  .sync-status.success { color: var(--green-600); }
+  .sync-status.error { color: #dc2626; }
 
   .crawl-pages { display: flex; flex-direction: column; gap: 3px; max-height: 120px; overflow-y: auto; }
-  .crawl-page { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: #475569; padding: 2px 0; border-bottom: 1px solid #1a2030; display: flex; align-items: center; gap: 5px; }
+  .crawl-page {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--gray-500); padding: 3px 0;
+    border-bottom: 1px solid var(--purple-100);
+    display: flex; align-items: center; gap: 5px;
+  }
   .crawl-page:last-child { border-bottom: none; }
-  .crawl-page-dot { width: 4px; height: 4px; border-radius: 50%; background: #4ade80; flex-shrink: 0; }
+  .crawl-page-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--green-400); flex-shrink: 0; }
 
-  /* Manual KB */
-  .kb-upload-area { border: 1.5px dashed #1e2d45; border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; transition: all 0.2s; background: #0d1520; position: relative; }
-  .kb-upload-area:hover, .kb-upload-area.drag-over { border-color: #3b82f6; background: #0f1e35; }
+  /* Manual upload */
+  .kb-upload-area {
+    border: 1.5px dashed var(--purple-300); border-radius: 8px; padding: 14px;
+    text-align: center; cursor: pointer; transition: all 0.2s;
+    background: var(--purple-50); position: relative;
+  }
+  .kb-upload-area:hover, .kb-upload-area.drag-over {
+    border-color: var(--purple-500); background: var(--purple-100);
+  }
   .kb-upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
   .upload-icon { font-size: 18px; margin-bottom: 4px; }
-  .upload-text { font-size: 11px; color: #64748b; line-height: 1.5; }
-  .upload-text strong { color: #3b82f6; display: block; }
+  .upload-text { font-size: 11px; color: var(--gray-500); line-height: 1.5; }
+  .upload-text strong { color: var(--purple-600); display: block; }
 
-  .kb-textarea { width: 100%; background: #0a0d12; border: 1px solid #1e2330; border-radius: 8px; color: #cbd5e1; font-family: 'IBM Plex Mono', monospace; font-size: 11px; line-height: 1.6; padding: 12px; resize: vertical; min-height: 100px; max-height: 180px; outline: none; transition: border-color 0.2s; }
-  .kb-textarea:focus { border-color: #3b82f6; }
-  .kb-textarea::placeholder { color: #2d3748; }
+  .kb-textarea {
+    width: 100%; background: var(--white);
+    border: 1px solid var(--purple-200); border-radius: 8px;
+    color: var(--gray-700); font-family: 'DM Mono', monospace; font-size: 11px;
+    line-height: 1.6; padding: 12px; resize: vertical;
+    min-height: 100px; max-height: 180px; outline: none; transition: border-color 0.2s;
+  }
+  .kb-textarea:focus { border-color: var(--purple-400); }
+  .kb-textarea::placeholder { color: var(--purple-300); }
 
-  .divider { border: none; border-top: 1px solid #1a2030; margin: 2px 0; }
+  .divider { border: none; border-top: 1px solid var(--purple-100); margin: 2px 0; }
 
   .kb-stats { display: flex; gap: 8px; }
-  .kb-stat { flex: 1; background: #0a0d12; border: 1px solid #1a2030; border-radius: 6px; padding: 8px 10px; text-align: center; }
-  .kb-stat-value { font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 500; color: #3b82f6; }
-  .kb-stat-label { font-size: 10px; color: #475569; margin-top: 2px; }
+  .kb-stat {
+    flex: 1; background: var(--purple-50);
+    border: 1px solid var(--purple-200); border-radius: 8px;
+    padding: 8px 10px; text-align: center;
+  }
+  .kb-stat-value { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; color: var(--purple-600); }
+  .kb-stat-label { font-size: 10px; color: var(--gray-400); margin-top: 2px; }
 
-  .rag-badge { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 6px; background: #0a1a10; border: 1px solid #14532d; font-size: 11px; color: #4ade80; font-family: 'IBM Plex Mono', monospace; }
-  .rag-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; animation: pulse 2s infinite; }
-  .indexing-badge { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 6px; background: #0a1020; border: 1px solid #1e3a5f; font-size: 11px; color: #60a5fa; font-family: 'IBM Plex Mono', monospace; }
+  .rag-badge {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    border-radius: 8px; background: var(--green-50);
+    border: 1px solid var(--green-200); font-size: 11px;
+    color: var(--green-600); font-family: 'DM Mono', monospace;
+  }
+  .rag-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green-500); box-shadow: 0 0 6px var(--green-400);
+    animation: pulse 2s infinite;
+  }
+  .indexing-badge {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    border-radius: 8px; background: var(--purple-50);
+    border: 1px solid var(--purple-200); font-size: 11px;
+    color: var(--purple-500); font-family: 'DM Mono', monospace;
+  }
 
-  .clear-btn { width: 100%; padding: 8px; background: transparent; border: 1px solid #1e2330; border-radius: 6px; color: #475569; font-size: 12px; cursor: pointer; font-family: 'IBM Plex Sans', sans-serif; transition: all 0.2s; }
-  .clear-btn:hover { border-color: #ef4444; color: #ef4444; background: #1a0808; }
+  .clear-btn {
+    width: 100%; padding: 8px; background: transparent;
+    border: 1px solid var(--gray-200); border-radius: 8px;
+    color: var(--gray-400); font-size: 12px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+  }
+  .clear-btn:hover { border-color: #fca5a5; color: #dc2626; background: #fff5f5; }
 
-  /* Main chat */
-  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-  .chat-header { padding: 18px 28px; border-bottom: 1px solid #1e2330; display: flex; align-items: center; justify-content: space-between; background: #0d0f12; }
-  .chat-title { font-size: 15px; font-weight: 500; color: #f1f5f9; }
-  .chat-subtitle { font-size: 12px; color: #475569; margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981; animation: pulse 2s infinite; }
-  .status-dot.inactive { background: #334155; box-shadow: none; animation: none; }
+  /* ── MAIN CHAT ── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--gray-50); }
+
+  .chat-header {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--purple-100);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--white);
+    box-shadow: 0 1px 8px rgba(168,85,247,0.06);
+  }
+
+  .chat-header-left { display: flex; align-items: center; gap: 12px; }
+
+  .moira-avatar {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--purple-500), var(--purple-400));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    box-shadow: 0 2px 8px rgba(168,85,247,0.3);
+  }
+
+  .chat-title { font-size: 15px; font-weight: 600; color: var(--gray-700); }
+  .chat-subtitle { font-size: 12px; color: var(--gray-400); margin-top: 1px; font-family: 'DM Mono', monospace; }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 20px;
+    background: var(--green-50); border: 1px solid var(--green-200);
+    font-size: 11px; color: var(--green-600);
+    font-family: 'DM Mono', monospace;
+  }
+  .status-pill.inactive {
+    background: var(--gray-100); border-color: var(--gray-200); color: var(--gray-400);
+  }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green-500); box-shadow: 0 0 5px var(--green-400);
+    animation: pulse 2s infinite;
+  }
+  .status-dot.inactive { background: var(--gray-300); box-shadow: none; animation: none; }
+
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-  .messages { flex: 1; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth; }
+  .messages {
+    flex: 1; overflow-y: auto; padding: 24px 28px;
+    display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth;
+  }
   .messages::-webkit-scrollbar { width: 4px; }
   .messages::-webkit-scrollbar-track { background: transparent; }
-  .messages::-webkit-scrollbar-thumb { background: #1e2330; border-radius: 2px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--purple-200); border-radius: 2px; }
 
-  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #334155; text-align: center; padding: 40px; }
-  .empty-icon { font-size: 36px; opacity: 0.4; }
-  .empty-title { font-size: 16px; color: #475569; font-weight: 500; }
-  .empty-text { font-size: 13px; color: #334155; line-height: 1.6; max-width: 340px; }
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px; text-align: center; padding: 40px;
+  }
+  .empty-icon {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--purple-100), var(--purple-200));
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    box-shadow: 0 4px 16px rgba(168,85,247,0.15);
+  }
+  .empty-title { font-size: 18px; color: var(--gray-700); font-weight: 600; }
+  .empty-text { font-size: 13px; color: var(--gray-400); line-height: 1.7; max-width: 320px; }
 
-  .message { display: flex; gap: 12px; animation: fadeUp 0.3s ease; }
+  .message { display: flex; gap: 10px; animation: fadeUp 0.3s ease; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   .message.user { flex-direction: row-reverse; }
-  .avatar { width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; margin-top: 2px; }
-  .avatar.user { background: #1e3a5f; color: #60a5fa; }
-  .avatar.bot { background: linear-gradient(135deg, #1a2f4a, #0f2d4a); color: #38bdf8; border: 1px solid #1e3a5f; }
 
-  .bubble { max-width: 68%; padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.65; overflow-wrap: break-word; word-break: break-word; min-width: 0; }
-  .message.user .bubble { background: #1a2a45; border: 1px solid #1e3a5f; color: #bfdbfe; border-radius: 10px 2px 10px 10px; }
-  .message.bot .bubble { background: #111318; border: 1px solid #1e2330; color: #cbd5e1; border-radius: 2px 10px 10px 10px; }
-  .message.bot .bubble.error { border-color: #4a1515; background: #180a0a; color: #fca5a5; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; flex-shrink: 0; margin-top: 2px;
+  }
+  .avatar.user {
+    background: linear-gradient(135deg, var(--purple-200), var(--purple-300));
+    color: var(--purple-700);
+  }
+  .avatar.bot {
+    background: linear-gradient(135deg, var(--purple-500), var(--purple-400));
+    color: white;
+    box-shadow: 0 2px 8px rgba(168,85,247,0.25);
+    font-size: 11px;
+  }
 
-  .chat-link { color: #38bdf8; text-decoration: underline; text-decoration-color: #1e4a6a; text-underline-offset: 2px; word-break: break-all; transition: color 0.15s; }
-  .chat-link:hover { color: #7dd3fc; text-decoration-color: #38bdf8; }
+  .bubble {
+    max-width: 68%; padding: 12px 16px; border-radius: 16px;
+    font-size: 14px; line-height: 1.7;
+    overflow-wrap: break-word; word-break: break-word; min-width: 0;
+  }
+  .message.user .bubble {
+    background: linear-gradient(135deg, var(--purple-600), var(--purple-500));
+    color: white; border-radius: 16px 4px 16px 16px;
+    box-shadow: 0 2px 10px rgba(147,51,234,0.25);
+  }
+  .message.bot .bubble {
+    background: var(--white); border: 1px solid var(--purple-100);
+    color: var(--gray-700); border-radius: 4px 16px 16px 16px;
+    box-shadow: 0 1px 6px rgba(168,85,247,0.08);
+  }
+  .message.bot .bubble.error {
+    border-color: #fecaca; background: #fff5f5; color: #dc2626;
+  }
+
+  .chat-link { color: var(--purple-600); text-decoration: underline; text-decoration-color: var(--purple-300); text-underline-offset: 2px; word-break: break-all; transition: color 0.15s; }
+  .chat-link:hover { color: var(--purple-700); }
   .msg-text { display: inline; white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; }
 
-  .retrieved-badge { font-size: 10px; color: #334155; margin-top: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #1a2030; padding-top: 6px; }
+  .message.user .bubble .chat-link { color: rgba(255,255,255,0.85); text-decoration-color: rgba(255,255,255,0.4); }
+  .message.user .bubble .chat-link:hover { color: white; }
+
+  .retrieved-badge {
+    font-size: 10px; color: var(--purple-300); margin-top: 8px;
+    font-family: 'DM Mono', monospace; border-top: 1px solid var(--purple-100); padding-top: 6px;
+  }
 
   .typing-indicator { display: flex; gap: 4px; align-items: center; padding: 4px 2px; }
-  .typing-dot { width: 6px; height: 6px; background: #3b82f6; border-radius: 50%; animation: bounce 1.2s infinite; }
+  .typing-dot { width: 7px; height: 7px; background: var(--purple-300); border-radius: 50%; animation: bounce 1.2s infinite; }
   .typing-dot:nth-child(2) { animation-delay: 0.2s; }
   .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-5px); opacity: 1; } }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-5px); opacity: 1; } }
 
-  .input-area { padding: 16px 28px 20px; border-top: 1px solid #1e2330; background: #0d0f12; }
-  .no-kb-warning { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #1a1400; border: 1px solid #3d2f00; border-radius: 8px; margin-bottom: 10px; font-size: 12px; color: #fbbf24; }
+  /* Input area */
+  .input-area {
+    padding: 16px 28px 20px;
+    border-top: 1px solid var(--purple-100);
+    background: var(--white);
+  }
+
+  .no-kb-warning {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    background: #fffbeb; border: 1px solid #fde68a;
+    border-radius: 8px; margin-bottom: 10px; font-size: 12px; color: #92400e;
+  }
+
   .input-row { display: flex; gap: 10px; align-items: flex-end; }
-  .input-box { flex: 1; background: #111318; border: 1px solid #1e2330; border-radius: 10px; color: #e2e8f0; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; padding: 12px 16px; resize: none; outline: none; max-height: 120px; min-height: 46px; line-height: 1.5; transition: border-color 0.2s; }
-  .input-box:focus { border-color: #3b82f6; }
-  .input-box::placeholder { color: #2d3748; }
-  .send-btn { width: 46px; height: 46px; background: linear-gradient(135deg, #3b82f6, #06b6d4); border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; transition: all 0.2s; flex-shrink: 0; }
-  .send-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(59,130,246,0.4); }
-  .send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
-  .input-hint { font-size: 11px; color: #2d3748; margin-top: 8px; font-family: 'IBM Plex Mono', monospace; }
 
-  /* spinning loader */
+  .input-box {
+    flex: 1; background: var(--gray-50);
+    border: 1.5px solid var(--purple-200); border-radius: 14px;
+    color: var(--gray-700); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    padding: 12px 18px; resize: none; outline: none;
+    max-height: 120px; min-height: 48px; line-height: 1.5; transition: all 0.2s;
+  }
+  .input-box:focus { border-color: var(--purple-400); background: var(--white); box-shadow: 0 0 0 3px rgba(168,85,247,0.1); }
+  .input-box::placeholder { color: var(--gray-300); }
+
+  .send-btn {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--purple-600), var(--purple-500));
+    border: none; border-radius: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 18px; transition: all 0.2s; flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(147,51,234,0.3);
+  }
+  .send-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(147,51,234,0.4); }
+  .send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .input-hint { font-size: 11px; color: var(--gray-300); margin-top: 8px; font-family: 'DM Mono', monospace; }
+
   @keyframes spin { to { transform: rotate(360deg); } }
   .spin { display: inline-block; animation: spin 1s linear infinite; }
 `;
@@ -244,11 +490,9 @@ export default function KnowledgebaseChat() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-
-  // Sync state
   const [siteUrl, setSiteUrl] = useState(DEFAULT_SITE_URL);
   const [syncing, setSyncing] = useState(false);
-  const [syncStatus, setSyncStatus] = useState(null); // null | { type, message, pages }
+  const [syncStatus, setSyncStatus] = useState(null);
 
   const messagesEndRef = useRef(null);
   const indexTimerRef = useRef(null);
@@ -257,12 +501,11 @@ export default function KnowledgebaseChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-useEffect(() => {
-  const timer = setTimeout(() => {
-    handleSync();
-  }, 1000);
-  return () => clearTimeout(timer);
-}, []);
+  // Auto-sync on page load
+  useEffect(() => {
+    const timer = setTimeout(() => { handleSync(); }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Debounced RAG index build
   useEffect(() => {
@@ -270,44 +513,28 @@ useEffect(() => {
     setIndexing(true);
     clearTimeout(indexTimerRef.current);
     indexTimerRef.current = setTimeout(() => {
-      const chunks = chunkText(knowledgebase);
-      const index = buildTFIDF(chunks);
-      setRagIndex(index);
+      setRagIndex(buildTFIDF(chunkText(knowledgebase)));
       setIndexing(false);
     }, 600);
     return () => clearTimeout(indexTimerRef.current);
   }, [knowledgebase]);
 
-  // ── Google Sites crawler sync ──────────────────────────────────────────────
-
   const handleSync = async () => {
     if (!siteUrl.trim() || syncing) return;
     setSyncing(true);
-    setSyncStatus({ type: "syncing", message: "Crawling site pages..." });
-
+    setSyncStatus({ type: "syncing", message: "Syncing knowledgebase..." });
     try {
-      const encodedUrl = encodeURIComponent(siteUrl.trim());
-      const res = await fetch(`${CRAWL_API}?url=${encodedUrl}`);
+      const res = await fetch(`${CRAWL_API}?url=${encodeURIComponent(siteUrl.trim())}`);
       const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Crawl failed");
-      }
-
+      if (!res.ok || !data.success) throw new Error(data.error || "Sync failed");
       setKnowledgebase(data.knowledgebase);
-      setSyncStatus({
-        type: "success",
-        message: `✓ Synced ${data.pageCount} pages`,
-        pages: data.pages
-      });
+      setSyncStatus({ type: "success", message: `✓ Synced ${data.pageCount} pages`, pages: data.pages });
     } catch (err) {
       setSyncStatus({ type: "error", message: `✗ ${err.message}` });
     } finally {
       setSyncing(false);
     }
   };
-
-  // ── File upload ────────────────────────────────────────────────────────────
 
   const handleFileUpload = async (file) => {
     if (!file) return;
@@ -325,11 +552,8 @@ useEffect(() => {
     handleFileUpload(e.dataTransfer.files[0]);
   };
 
-  // ── Chat ───────────────────────────────────────────────────────────────────
-
   const sendMessage = async () => {
     if (!input.trim() || loading) return;
-
     const userMsg = { role: "user", content: input.trim() };
     setMessages(prev => [...prev, userMsg]);
     setInput("");
@@ -338,17 +562,14 @@ useEffect(() => {
     let contextChunks = [];
     let systemPrompt;
 
-    if (ragIndex && ragIndex.length > 0) {
-      const queryTokens = tokenize(userMsg.content);
-      const tf = {};
-      queryTokens.forEach(t => { tf[t] = (tf[t] || 0) + 1; });
-      const queryVec = {};
-      Object.keys(tf).forEach(t => { queryVec[t] = tf[t] / queryTokens.length; });
-      contextChunks = retrieveTopK(queryVec, ragIndex, TOP_K);
+    if (ragIndex?.length) {
+      const qt = tokenize(userMsg.content);
+      const tf = {}; qt.forEach(t => { tf[t] = (tf[t] || 0) + 1; });
+      const qVec = {}; Object.keys(tf).forEach(t => { qVec[t] = tf[t] / qt.length; });
+      contextChunks = retrieveTopK(qVec, ragIndex, TOP_K);
+      systemPrompt = `You are ${BOT_NAME}, a knowledgeable and friendly internal assistant. Answer questions using ONLY the knowledgebase excerpts below. If the answer isn't present, say so clearly.
 
-      systemPrompt = `You are a knowledgeable internal assistant for a customer service team. Answer questions using ONLY the relevant excerpts below from the internal knowledgebase. If the answer isn't present, say so clearly.
-
-RELEVANT EXCERPTS (top ${TOP_K} chunks retrieved from the knowledgebase):
+RELEVANT EXCERPTS:
 ---
 ${contextChunks.join("\n\n---\n\n")}
 ---
@@ -356,16 +577,15 @@ ${contextChunks.join("\n\n---\n\n")}
 Instructions:
 - Answer only from the excerpts above
 - If not covered: "I don't see that in the knowledgebase."
-- Be concise and practical
+- Be warm, concise, and practical
 - Include URLs exactly as they appear`;
     } else if (knowledgebase.trim()) {
-      systemPrompt = `You are a helpful internal assistant. Answer using ONLY the content below.\n\nKNOWLEDGEBASE:\n---\n${knowledgebase.slice(0, 60000)}\n---`;
+      systemPrompt = `You are ${BOT_NAME}, a helpful internal assistant. Answer using ONLY the content below.\n\nKNOWLEDGEBASE:\n---\n${knowledgebase.slice(0, 60000)}\n---`;
     } else {
-      systemPrompt = `You are a helpful assistant. No knowledgebase is loaded. Tell the user to sync their Google Site or paste content in the sidebar.`;
+      systemPrompt = `You are ${BOT_NAME}, a helpful internal assistant. No knowledgebase is loaded yet. Let the user know the knowledgebase is still syncing and to try again in a moment.`;
     }
 
     try {
-      const history = [...messages, userMsg].map(m => ({ role: m.role, content: m.content }));
       const res = await fetch(ANTHROPIC_API, {
         method: "POST",
         headers: {
@@ -375,17 +595,17 @@ Instructions:
           "anthropic-dangerous-direct-browser-access": "true",
         },
         body: JSON.stringify({
-          model: "claude-sonnet-4-5",
+          model: "claude-haiku-4-5-20251001",
           max_tokens: 1000,
           system: systemPrompt,
-          messages: history
+          messages: [...messages, userMsg].map(m => ({ role: m.role, content: m.content }))
         })
       });
       const data = await res.json();
       const reply = data.content?.[0]?.text || "No response received.";
       setMessages(prev => [...prev, { role: "assistant", content: reply, chunks: contextChunks.length }]);
     } catch (err) {
-      setMessages(prev => [...prev, { role: "assistant", content: "⚠️ Error connecting to the API.", error: true }]);
+      setMessages(prev => [...prev, { role: "assistant", content: "⚠️ Something went wrong. Please try again.", error: true }]);
     } finally {
       setLoading(false);
     }
@@ -408,16 +628,14 @@ Instructions:
         <div className="sidebar">
           <div className="sidebar-header">
             <div className="brand">
-              <div className="brand-icon">🧠</div>
-              <span className="brand-name">KnowledgeChat</span>
+              <div className="brand-icon">✦</div>
+              <span className="brand-name">{APP_NAME}</span>
             </div>
-            <div className="brand-sub">Internal Tool</div>
+            <div className="brand-sub">Powered by {BOT_NAME}</div>
           </div>
 
           <div className="sidebar-section">
-
-            {/* Google Sites Sync */}
-            <div className="section-label">Sync from Google Site</div>
+            <div className="section-label">Knowledgebase Source</div>
             <div className="sync-box">
               <div className="sync-url-row">
                 <input
@@ -427,18 +645,16 @@ Instructions:
                   placeholder="https://sites.google.com/..."
                   title={siteUrl}
                 />
-                <button className="sync-btn" onClick={handleSync} disabled={syncing || !siteUrl.trim()}>
+                <button className="sync-btn" onClick={handleSync} disabled={syncing}>
                   {syncing ? <span className="spin">↻</span> : "Sync"}
                 </button>
               </div>
-
               {syncStatus && (
                 <div className={`sync-status ${syncStatus.type}`}>
                   {syncStatus.type === "syncing" && <span className="spin">↻</span>}
                   {syncStatus.message}
                 </div>
               )}
-
               {syncStatus?.type === "success" && syncStatus.pages && (
                 <div className="crawl-pages">
                   {syncStatus.pages.map((p, i) => (
@@ -452,8 +668,6 @@ Instructions:
             </div>
 
             <hr className="divider" />
-
-            {/* Manual upload / paste */}
             <div className="section-label">Or load manually</div>
 
             <div
@@ -474,10 +688,9 @@ Instructions:
               className="kb-textarea"
               value={knowledgebase}
               onChange={(e) => setKnowledgebase(e.target.value)}
-              placeholder={"Or paste text directly...\n\nThis will be auto-populated when you sync your Google Site above."}
+              placeholder="Or paste content directly..."
             />
 
-            {/* Stats */}
             {hasKB && (
               <div className="kb-stats">
                 <div className="kb-stat">
@@ -498,11 +711,11 @@ Instructions:
             {hasKB && !indexing && ragIndex && (
               <div className="rag-badge">
                 <div className="rag-dot" />
-                RAG index ready · {chunkCount} chunks
+                {BOT_NAME} is ready · {chunkCount} chunks
               </div>
             )}
             {hasKB && indexing && (
-              <div className="indexing-badge"><span className="spin">↻</span> Indexing...</div>
+              <div className="indexing-badge"><span className="spin">↻</span>&nbsp;Indexing...</div>
             )}
 
             {hasKB && (
@@ -518,26 +731,34 @@ Instructions:
         {/* ── MAIN CHAT ── */}
         <div className="main">
           <div className="chat-header">
-            <div>
-              <div className="chat-title">Chat with your Knowledgebase</div>
-              <div className="chat-subtitle">
-                {hasKB
-                  ? `${wordCount.toLocaleString()} words · ${chunkCount} chunks · Top-${TOP_K} RAG`
-                  : "No knowledgebase loaded — sync your Google Site to get started"}
+            <div className="chat-header-left">
+              <div className="moira-avatar">✦</div>
+              <div>
+                <div className="chat-title">{BOT_NAME}</div>
+                <div className="chat-subtitle">
+                  {hasKB
+                    ? `${wordCount.toLocaleString()} words · ${chunkCount} chunks indexed`
+                    : "Syncing knowledgebase..."}
+                </div>
               </div>
             </div>
-            <div className={`status-dot ${hasKB && ragIndex ? "" : "inactive"}`} />
+            <div className={`status-pill ${hasKB && ragIndex ? "" : "inactive"}`}>
+              <div className={`status-dot ${hasKB && ragIndex ? "" : "inactive"}`} />
+              {hasKB && ragIndex ? "Online" : "Loading"}
+            </div>
           </div>
 
           <div className="messages">
             {messages.length === 0 && !loading && (
               <div className="empty-state">
-                <div className="empty-icon">💬</div>
-                <div className="empty-title">{hasKB ? "Ready" : "Sync your knowledgebase"}</div>
+                <div className="empty-icon">✦</div>
+                <div className="empty-title">
+                  {hasKB ? `Hi, I'm ${BOT_NAME}!` : `${BOT_NAME} is loading...`}
+                </div>
                 <div className="empty-text">
                   {hasKB
-                    ? `${chunkCount} chunks indexed from your Google Site. Ask anything.`
-                    : 'Click "Sync" in the sidebar to pull in your Google Site content, then ask questions here.'}
+                    ? `I've indexed your knowledgebase and I'm ready to help. Ask me anything about your GL-101 procedures.`
+                    : `I'm syncing your knowledgebase right now. I'll be ready to answer questions in just a moment.`}
                 </div>
               </div>
             )}
@@ -545,12 +766,12 @@ Instructions:
             {messages.map((msg, i) => (
               <div key={i} className={`message ${msg.role === "user" ? "user" : "bot"}`}>
                 <div className={`avatar ${msg.role === "user" ? "user" : "bot"}`}>
-                  {msg.role === "user" ? "U" : "AI"}
+                  {msg.role === "user" ? "You" : BOT_NAME.slice(0, 2)}
                 </div>
                 <div className={`bubble ${msg.error ? "error" : ""}`}>
                   <MessageContent text={msg.content} />
                   {msg.chunks > 0 && (
-                    <div className="retrieved-badge">↑ answered from {msg.chunks} retrieved chunks</div>
+                    <div className="retrieved-badge">↑ sourced from {msg.chunks} knowledgebase sections</div>
                   )}
                 </div>
               </div>
@@ -558,10 +779,12 @@ Instructions:
 
             {loading && (
               <div className="message bot">
-                <div className="avatar bot">AI</div>
+                <div className="avatar bot">{BOT_NAME.slice(0, 2)}</div>
                 <div className="bubble">
                   <div className="typing-indicator">
-                    <div className="typing-dot" /><div className="typing-dot" /><div className="typing-dot" />
+                    <div className="typing-dot" />
+                    <div className="typing-dot" />
+                    <div className="typing-dot" />
                   </div>
                 </div>
               </div>
@@ -572,7 +795,7 @@ Instructions:
           <div className="input-area">
             {!hasKB && (
               <div className="no-kb-warning">
-                ⚠️ Sync your Google Site in the sidebar to enable knowledgebase answers
+                ⏳ {BOT_NAME} is syncing the knowledgebase — she'll be ready in a moment
               </div>
             )}
             <div className="input-row">
@@ -581,10 +804,12 @@ Instructions:
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={hasKB ? "Ask a question about your knowledgebase..." : "Load a knowledgebase first..."}
+                placeholder={hasKB ? `Ask ${BOT_NAME} anything...` : "Syncing knowledgebase, please wait..."}
                 rows={1}
               />
-              <button className="send-btn" onClick={sendMessage} disabled={loading || !input.trim()} title="Send (Enter)">↑</button>
+              <button className="send-btn" onClick={sendMessage} disabled={loading || !input.trim()} title="Send (Enter)">
+                ↑
+              </button>
             </div>
             <div className="input-hint">Enter to send · Shift+Enter for new line</div>
           </div>
