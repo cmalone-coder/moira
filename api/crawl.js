@@ -142,7 +142,20 @@ export default async function handler(req, res) {
   }
 
   const combined = pages
-    .map(p => "=== " + p.title + " ===\nSource: " + p.url + "\n\n" + p.text)
+    .map(p => {
+    // Split page text into ~400 word segments and prefix each with the page title
+    // so every chunk knows what page it came from, improving RAG retrieval
+    const words = p.text.split(/\s+/);
+    const segmentSize = 400;
+    const segments = [];
+    for (let i = 0; i < words.length; i += segmentSize) {
+      segments.push(words.slice(i, i + segmentSize).join(" "));
+    }
+    if (segments.length === 0) segments.push(p.text);
+    return segments
+      .map(seg => "=== " + p.title + " ===\nSource: " + p.url + "\n\n" + seg)
+      .join("\n\n");
+  })
     .join("\n\n" + "─".repeat(60) + "\n\n");
 
   return res.status(200).json({
