@@ -3,6 +3,7 @@
 const ALLOWED_ORIGIN = "*";
 const MAX_PAGES = 60;
 const FETCH_TIMEOUT_MS = 8000;
+const BASE_URL = "https://sites.google.com";
 
 function htmlToText(html) {
   return html
@@ -26,13 +27,27 @@ function htmlToText(html) {
     .trim();
 }
 
-function extractInternalLinks(html, baseDomain) {
-  const linkRegex = /href="(https?:\/\/sites\.google\.com\/[^"#?]+)"/gi;
+function extractInternalLinks(html, basePath) {
   const found = new Set();
+
+  // Match both relative hrefs like href="/profitexpansiongroup.com/gl-101/..."
+  // and full hrefs like href="https://sites.google.com/..."
+  const linkRegex = /href="([^"]+)"/gi;
   let match;
   while ((match = linkRegex.exec(html)) !== null) {
-    const url = match[1];
-    if (url.includes(baseDomain)) found.add(url);
+    let href = match[1];
+
+    // Convert relative to absolute
+    if (href.startsWith("/")) {
+      href = BASE_URL + href;
+    }
+
+    // Only keep links that belong to this site
+    if (href.startsWith(BASE_URL) && href.includes(basePath)) {
+      // Strip query strings and fragments
+      href = href.split("?")[0].split("#")[0];
+      found.add(href);
+    }
   }
   return [...found];
 }
@@ -71,9 +86,9 @@ export default async function handler(req, res) {
   if (pathParts.length < 2) {
     return res.status(400).json({ error: "Could not determine site base path" });
   }
-  const baseDomain = pathParts[0] + "/" + pathParts[1];
+  const basePath = "/" + pathParts[0] + "/" + pathParts[1];
 
-  const seedUrl = "https://sites.google.com/" + baseDomain + "/home";
+  const seedUrl = BASE_URL + basePath + "/home";
   const visited = new Set();
   const queue = [seedUrl];
   const pages = [];
@@ -95,7 +110,7 @@ export default async function handler(req, res) {
         pages.push({ url: pageUrl, title, text });
       }
 
-      const links = extractInternalLinks(html, baseDomain);
+      const links = extractInternalLinks(html, basePath);
       for (const link of links) {
         if (!visited.has(link) && !queue.includes(link)) {
           queue.push(link);
