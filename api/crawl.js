@@ -87,8 +87,21 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Only Google Sites URLs are supported" });
   }
 
-  // DEBUG MODE: fetch a single page and return raw extracted text
+  // DEBUG MODE: fetch a single page and return raw extracted text, links, or html
   // Usage: /api/crawl?url=https://...&debug=1
+  if (debug === "links") {
+    try {
+      const html = await fetchWithTimeout(url, FETCH_TIMEOUT_MS);
+      const urlObj2 = new URL(url);
+      const pp = urlObj2.pathname.split("/").filter(Boolean);
+      const bd = pp[0] + "/" + pp[1];
+      const links = extractInternalLinks(html, bd);
+      return res.status(200).json({ url, linkCount: links.length, links });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+  }
+
   if (debug === "1") {
     try {
       const html = await fetchWithTimeout(url, FETCH_TIMEOUT_MS);
