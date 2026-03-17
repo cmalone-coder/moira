@@ -88,11 +88,17 @@ function MessageContent({ text }) {
   return (
     <ReactMarkdown
       components={{
-        a: ({ href, children }) => (
-          <a href={href} target="_blank" rel="noopener noreferrer" className="chat-link">
-            {children}
-          </a>
-        ),
+ a: ({ href, children }) => (
+  <a 
+    href={href} 
+    target="_blank" 
+    rel="noopener noreferrer" 
+    className="chat-link"
+    style={{ color: "var(--purple-600)", textDecoration: "underline", wordBreak: "break-all" }}
+  >
+    {children}
+  </a>
+),
         p: ({ children }) => <span style={{ display: "block", marginBottom: "6px" }}>{children}</span>,
         ul: ({ children }) => <ul style={{ paddingLeft: "18px", margin: "6px 0" }}>{children}</ul>,
         ol: ({ children }) => <ol style={{ paddingLeft: "18px", margin: "6px 0" }}>{children}</ol>,
