@@ -257,6 +257,10 @@ export default function KnowledgebaseChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
+useEffect(() => {
+  handleSync();
+}, []);
+
   // Debounced RAG index build
   useEffect(() => {
     if (!knowledgebase.trim()) { setRagIndex(null); return; }
