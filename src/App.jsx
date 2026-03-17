@@ -258,7 +258,10 @@ export default function KnowledgebaseChat() {
   }, [messages, loading]);
 
 useEffect(() => {
-  handleSync();
+  const timer = setTimeout(() => {
+    handleSync();
+  }, 1000);
+  return () => clearTimeout(timer);
 }, []);
 
   // Debounced RAG index build
