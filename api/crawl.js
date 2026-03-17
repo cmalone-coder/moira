@@ -162,6 +162,7 @@ export default async function handler(req, res) {
     success: true,
     pageCount: pages.length,
     pages: pages.map(p => ({ url: p.url, title: p.title, chars: p.text.length })),
+    visitedUrls: [...visited],
     knowledgebase: combined
   });
 }
