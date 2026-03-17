@@ -1,4 +1,5 @@
 ﻿import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { useState, useRef, useEffect } from "react";
 
 const ANTHROPIC_API = "https://api.anthropic.com/v1/messages";
@@ -87,18 +88,13 @@ function renderWithLinks(text) {
 function MessageContent({ text }) {
   return (
     <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
       components={{
- a: ({ href, children }) => (
-  <a 
-    href={href} 
-    target="_blank" 
-    rel="noopener noreferrer" 
-    className="chat-link"
-    style={{ color: "var(--purple-600)", textDecoration: "underline", wordBreak: "break-all" }}
-  >
-    {children}
-  </a>
-),
+        a: ({ href, children }) => (
+          <a href={href} target="_blank" rel="noopener noreferrer" className="chat-link">
+            {children}
+          </a>
+        ),
         p: ({ children }) => <span style={{ display: "block", marginBottom: "6px" }}>{children}</span>,
         ul: ({ children }) => <ul style={{ paddingLeft: "18px", margin: "6px 0" }}>{children}</ul>,
         ol: ({ children }) => <ol style={{ paddingLeft: "18px", margin: "6px 0" }}>{children}</ol>,
