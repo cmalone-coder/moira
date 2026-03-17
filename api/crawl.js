@@ -34,17 +34,20 @@ function htmlToText(html) {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-  // Google Sites repeats the navigation 3+ times on every page.
-  // Deduplicate: keep only the FIRST occurrence of each non-blank line.
-  // This preserves real content (which appears once) and strips repeated nav (which appears many times).
-  const seen = new Set();
+  // Google Sites repeats the navigation multiple times on every page.
+  // Strategy: only deduplicate SHORT lines (under 60 chars) — these are nav items.
+  // Long lines (actual content like term definitions) are always kept even if they
+  // somehow repeat, because we never want to drop real content.
+  const seenShort = new Set();
   const deduplicated = raw
     .split("\n")
     .filter(line => {
       const trimmed = line.trim();
-      // always keep blank lines (they provide spacing/structure)
+
+      // always keep blank lines
       if (!trimmed) return true;
-      // drop known boilerplate lines
+
+      // always drop known boilerplate regardless of length
       if (trimmed === "Search this site") return false;
       if (trimmed === "Report abuse") return false;
       if (trimmed === "Page details") return false;
@@ -53,9 +56,14 @@ function htmlToText(html) {
       if (trimmed === "Skip to main content") return false;
       if (trimmed === "Skip to navigation") return false;
       if (trimmed === "More") return false;
-      // deduplicate: drop if we've seen this exact line before
-      if (seen.has(trimmed)) return false;
-      seen.add(trimmed);
+
+      // ALWAYS keep long lines — these are real content (definitions, procedures, etc.)
+      // Nav items are never longer than ~60 chars
+      if (trimmed.length > 60) return true;
+
+      // For short lines, deduplicate — nav repeats 3x, content appears once
+      if (seenShort.has(trimmed)) return false;
+      seenShort.add(trimmed);
       return true;
     })
     .join("\n")
