@@ -1,4 +1,5 @@
-﻿import { useState, useRef, useEffect } from "react";
+﻿import ReactMarkdown from 'react-markdown';
+import { useState, useRef, useEffect } from "react";
 
 const ANTHROPIC_API = "https://api.anthropic.com/v1/messages";
 const CRAWL_API = "/api/crawl";
@@ -84,16 +85,24 @@ function renderWithLinks(text) {
 }
 
 function MessageContent({ text }) {
-  const lines = text.split("\n");
   return (
-    <span className="msg-text">
-      {lines.map((line, i) => (
-        <span key={i}>
-          {renderWithLinks(line)}
-          {i < lines.length - 1 && <br />}
-        </span>
-      ))}
-    </span>
+    <ReactMarkdown
+      components={{
+        a: ({ href, children }) => (
+          <a href={href} target="_blank" rel="noopener noreferrer" className="chat-link">
+            {children}
+          </a>
+        ),
+        p: ({ children }) => <span style={{ display: "block", marginBottom: "6px" }}>{children}</span>,
+        ul: ({ children }) => <ul style={{ paddingLeft: "18px", margin: "6px 0" }}>{children}</ul>,
+        ol: ({ children }) => <ol style={{ paddingLeft: "18px", margin: "6px 0" }}>{children}</ol>,
+        li: ({ children }) => <li style={{ marginBottom: "3px" }}>{children}</li>,
+        strong: ({ children }) => <strong style={{ fontWeight: 600 }}>{children}</strong>,
+        code: ({ children }) => <code style={{ fontFamily: "monospace", background: "rgba(0,0,0,0.06)", padding: "1px 5px", borderRadius: "4px" }}>{children}</code>,
+      }}
+    >
+      {text}
+    </ReactMarkdown>
   );
 }
 
