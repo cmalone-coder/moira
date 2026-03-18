@@ -10,6 +10,7 @@ const CHUNK_OVERLAP = 50;
 const TOP_K = 15;
 const BOT_NAME = "Moira";
 const APP_NAME = "Avalon";
+const VERSION = "1.0.0";
 
 // ─── RAG ─────────────────────────────────────────────────────────────────────
 
@@ -649,6 +650,17 @@ Instructions:
             </div>
             <div className="brand-sub">Powered by {BOT_NAME}</div>
           </div>
+
+<div style={{
+  padding: "10px 16px",
+  borderTop: "1px solid var(--purple-100)",
+  fontSize: "10px",
+  color: "var(--gray-300)",
+  fontFamily: "monospace",
+  textAlign: "center"
+}}>
+  {APP_NAME} v{VERSION}
+</div>
 
           <div className="sidebar-section">
             <div className="section-label">Knowledgebase Source</div>
