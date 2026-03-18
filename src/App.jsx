@@ -649,8 +649,6 @@ Instructions:
               <span className="brand-name">{APP_NAME}</span>
             </div>
             <div className="brand-sub">Powered by {BOT_NAME}</div>
-          </div>
-
 <div style={{
   padding: "10px 16px",
   borderTop: "1px solid var(--purple-100)",
@@ -661,6 +659,9 @@ Instructions:
 }}>
   {APP_NAME} v{VERSION}
 </div>
+
+</div>
+
 
           <div className="sidebar-section">
             <div className="section-label">Knowledgebase Source</div>
