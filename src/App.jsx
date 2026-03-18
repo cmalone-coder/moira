@@ -491,7 +491,7 @@ const styles = `
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-const DEFAULT_SITE_URL = "https://sites.google.com/profitexpansiongroup.com/gl-101/home";
+const DEFAULT_SITE_URL = "https://sites.google.com/profitexpansiongroup.com/avalon";
 
 export default function KnowledgebaseChat() {
   const [knowledgebase, setKnowledgebase] = useState("");

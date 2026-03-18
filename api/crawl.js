@@ -102,7 +102,7 @@ export default async function handler(req, res) {
       const html = await fetchWithTimeout(pageUrl, FETCH_TIMEOUT_MS);
 
       const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-      const title = titleMatch ? titleMatch[1].replace(" - GL 101", "").trim() : pageUrl;
+      const title = titleMatch ? titleMatch[1].replace(" - Avalon", "").trim() : pageUrl;
 
       const text = htmlToText(html);
 
