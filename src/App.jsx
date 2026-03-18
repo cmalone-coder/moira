@@ -651,7 +651,7 @@ Instructions:
             <div className="brand-sub">Powered by {BOT_NAME}</div>
 <div style={{
   padding: "10px 16px",
-  borderTop: "1px solid var(--purple-100)",
+  borderTop: "none",
   fontSize: "10px",
   color: "var(--gray-300)",
   fontFamily: "monospace",
