@@ -1,0 +1,6 @@
+﻿{
+  "rewrites": [
+    { "source": "/moira/(.*)", "destination": "/$1" },
+    { "source": "/moira", "destination": "/" }
+  ]
+}
