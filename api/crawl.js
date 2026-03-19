@@ -1,6 +1,6 @@
 ﻿// api/crawl.js  —  Vercel Serverless Function
 
-const ALLOWED_ORIGIN = "https://avalon.profitexpansiongroup.com";
+const ALLOWED_ORIGIN = "https://moira.profitexpansiongroup.com";
 const MAX_PAGES = 60;
 const FETCH_TIMEOUT_MS = 8000;
 const BASE_URL = "https://sites.google.com";
