@@ -11,7 +11,7 @@ const TOP_K = 15;
 const BOT_NAME = "Moira";
 const APP_NAME = "Moira";
 const PLATFORM_NAME = "Avalon";
-const VERSION = "1.0.5";
+const VERSION = "1.0.6";
 
 // ─── RAG ─────────────────────────────────────────────────────────────────────
 
@@ -784,9 +784,9 @@ Instructions:
                   {hasKB ? `Hi, I'm ${BOT_NAME}!` : `${BOT_NAME} is loading...`}
                 </div>
                 <div className="empty-text">
-                  {hasKB
-                    ? `I've indexed your knowledgebase and I'm ready to help. Ask me anything about your GL-101 procedures.`
-                    : `I'm syncing your knowledgebase right now. I'll be ready to answer questions in just a moment.`}
+                {hasKB
+                    ? `Hi there! I'm Moira, your Avalon knowledge assistant. I'm here to help you find answers quickly — just ask me anything and I'll do my best to help!`
+                    : `Syncing your knowledgebase, I'll be ready to help in just a moment!`}
                 </div>
               </div>
             )}
