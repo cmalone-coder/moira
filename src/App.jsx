@@ -9,8 +9,9 @@ const CHUNK_SIZE = 400;
 const CHUNK_OVERLAP = 50;
 const TOP_K = 15;
 const BOT_NAME = "Moira";
-const APP_NAME = "Avalon";
-const VERSION = "1.0.2";
+const APP_NAME = "Moira";
+const PLATFORM_NAME = "Avalon";
+const VERSION = "1.0.4";
 
 // ─── RAG ─────────────────────────────────────────────────────────────────────
 
@@ -648,7 +649,7 @@ Instructions:
               <div className="brand-icon">✦</div>
               <span className="brand-name">{APP_NAME}</span>
             </div>
-            <div className="brand-sub">Powered by {BOT_NAME}</div>
+            <div className="brand-sub">Powered by {PLATFORM_NAME}</div>
 <div style={{
   padding: "10px 16px",
   borderTop: "none",
