@@ -1,9 +1,9 @@
 ﻿// api/crawl.js  —  Vercel Serverless Function
 
 const ALLOWED_ORIGIN = "https://moira.profitexpansiongroup.com";
-const MAX_PAGES = 60;
-const FETCH_TIMEOUT_MS = 8000;
-const BASE_URL = "https://sites.google.com";
+const MAX_PAGES = 150;
+const FETCH_TIMEOUT_MS = 4000;
+const BATCH_SIZE = 5;
 
 function htmlToText(html) {
   return html
@@ -29,22 +29,14 @@ function htmlToText(html) {
 
 function extractInternalLinks(html, basePath) {
   const found = new Set();
-
-  // Match both relative hrefs like href="/profitexpansiongroup.com/gl-101/..."
-  // and full hrefs like href="https://sites.google.com/..."
   const linkRegex = /href="([^"]+)"/gi;
   let match;
   while ((match = linkRegex.exec(html)) !== null) {
     let href = match[1];
-
-    // Convert relative to absolute
     if (href.startsWith("/")) {
-      href = BASE_URL + href;
+      href = "https://sites.google.com" + href;
     }
-
-    // Only keep links that belong to this site
-    if (href.startsWith(BASE_URL) && href.includes(basePath)) {
-      // Strip query strings and fragments
+    if (href.startsWith("https://sites.google.com") && href.includes(basePath)) {
       href = href.split("?")[0].split("#")[0];
       found.add(href);
     }
@@ -64,6 +56,14 @@ async function fetchWithTimeout(url, ms) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function fetchPage(pageUrl) {
+  const html = await fetchWithTimeout(pageUrl, FETCH_TIMEOUT_MS);
+  const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+  const title = titleMatch ? titleMatch[1].replace(/\s*-\s*Avalon\s*/i, "").trim() : pageUrl;
+  const text = htmlToText(html);
+  return { url: pageUrl, title, text, html };
 }
 
 export default async function handler(req, res) {
@@ -87,37 +87,44 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Could not determine site base path" });
   }
   const basePath = "/" + pathParts[0] + "/" + pathParts[1];
+  const seedUrl = "https://sites.google.com" + basePath + "/home";
 
-  const seedUrl = BASE_URL + basePath + "/home";
   const visited = new Set();
   const queue = [seedUrl];
   const pages = [];
 
+  // Process pages in parallel batches
   while (queue.length > 0 && pages.length < MAX_PAGES) {
-    const pageUrl = queue.shift();
-    if (visited.has(pageUrl)) continue;
-    visited.add(pageUrl);
+    // Take next batch from queue
+    const batch = [];
+    while (queue.length > 0 && batch.length < BATCH_SIZE) {
+      const pageUrl = queue.shift();
+      if (!visited.has(pageUrl)) {
+        visited.add(pageUrl);
+        batch.push(pageUrl);
+      }
+    }
 
-    try {
-      const html = await fetchWithTimeout(pageUrl, FETCH_TIMEOUT_MS);
+    if (batch.length === 0) continue;
 
-      const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-      const title = titleMatch ? titleMatch[1].replace(" - Avalon", "").trim() : pageUrl;
+    // Fetch all pages in batch simultaneously
+    const results = await Promise.allSettled(batch.map(fetchPage));
 
-      const text = htmlToText(html);
+    for (const result of results) {
+      if (result.status !== "fulfilled") continue;
+      const { url: pageUrl, title, text, html } = result.value;
 
       if (text.length > 100) {
         pages.push({ url: pageUrl, title, text });
       }
 
+      // Discover new links from this page
       const links = extractInternalLinks(html, basePath);
       for (const link of links) {
         if (!visited.has(link) && !queue.includes(link)) {
           queue.push(link);
         }
       }
-    } catch (err) {
-      console.error("Failed to fetch " + pageUrl + ": " + err.message);
     }
   }
 

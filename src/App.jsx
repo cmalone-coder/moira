@@ -11,7 +11,7 @@ const TOP_K = 15;
 const BOT_NAME = "Moira";
 const APP_NAME = "Moira";
 const PLATFORM_NAME = "Avalon";
-const VERSION = "1.0.6";
+const VERSION = "1.0.8";
 
 // ─── RAG ─────────────────────────────────────────────────────────────────────
 
