@@ -765,9 +765,7 @@ Instructions:
               <div>
                 <div className="chat-title">{BOT_NAME}</div>
                 <div className="chat-subtitle">
-                  {hasKB
-                    ? `${wordCount.toLocaleString()} words · ${chunkCount} chunks indexed`
-                    : "Syncing knowledgebase..."}
+                {hasKB ? "Online and ready" : "Syncing knowledgebase..."}
                 </div>
               </div>
             </div>
