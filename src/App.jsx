@@ -10,7 +10,7 @@ const CHUNK_OVERLAP = 50;
 const TOP_K = 15;
 const BOT_NAME = "Moira";
 const APP_NAME = "Avalon";
-const VERSION = "1.0.0";
+const VERSION = "1.0.2";
 
 // ─── RAG ─────────────────────────────────────────────────────────────────────
 
