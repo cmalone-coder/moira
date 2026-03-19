@@ -1,6 +1,0 @@
-﻿{
-  "rewrites": [
-    { "source": "/moira", "destination": "/" },
-    { "source": "/moira/:path*", "destination": "/:path*" }
-  ]
-}
